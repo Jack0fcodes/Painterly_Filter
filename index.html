@@ -34,33 +34,58 @@ canvas{display:block;max-width:100%;max-height:72vh;object-fit:contain;touch-act
 @media(max-width:950px){header{margin:12px 12px 0}main{margin:0 12px 12px;grid-template-columns:1fr 1fr}.stage{grid-column:1/-1;grid-row:1}}
 @media(max-width:620px){header{padding:16px 18px;border-radius:19px 19px 0 0}main{grid-template-columns:1fr;padding:10px;margin:0 8px 8px;border-radius:0 0 19px 19px}.stage{grid-column:1;grid-row:1}.canvaswrap{min-height:260px}canvas{max-height:55vh}}
 </style></head><body>
-<header><div class="row"><h1>Emissive Pattern Editor</h1><div class="row"><span class="muted" style="padding:5px 9px;border:1px solid var(--line);border-radius:7px">v.4</span><button id="installApp" hidden>Install app</button></div></div></header>
+<header><div class="row"><h1>Emissive Pattern Editor</h1><div class="row"><span class="muted" style="padding:5px 9px;border:1px solid var(--line);border-radius:7px">v.5</span><button id="installApp" hidden>Install app</button></div></div></header>
 <main>
 <aside class="panel stack">
 <section><div class="title">01 · Source images</div><label class="upload" for="baseFile">＋ Choose base texture<input id="baseFile" type="file" accept="image/png,image/jpeg,image/webp"></label><p class="muted" id="baseName"></p><label class="upload" for="patternFile">＋ Choose emissive pattern<input id="patternFile" type="file" accept="image/png,image/jpeg,image/webp"></label><p class="muted" id="patternName"></p></section>
 <section><div class="title">02 · Emissive transform</div><div class="row"><label for="tileX">Tiling · X</label><select id="tileX"><option value="none">None</option><option value="repeat" selected>Repeat</option><option value="mirror">Mirror</option></select></div><div class="row"><label for="tileY">Tiling · Y</label><select id="tileY"><option value="none">None</option><option value="repeat" selected>Repeat</option><option value="mirror">Mirror</option></select></div><div class="row" style="margin-top:10px"><strong>Transform</strong><button id="center">Reset position</button></div>
 <label class="rangehead" for="x"><span>Translation · X</span><output class="value" id="xOut">0%</output></label><input id="x" type="range" min="-100" max="100" value="0"><label class="rangehead" for="y"><span>Translation · Y</span><output class="value" id="yOut">0%</output></label><input id="y" type="range" min="-100" max="100" value="0"><label class="rangehead" for="rotation"><span>Rotation</span><output class="value" id="rotationOut">0°</output></label><input id="rotation" type="range" min="-180" max="180" value="0"><label class="rangehead" for="scale"><span>Scale</span><output class="value" id="scaleOut">100%</output></label><input id="scale" type="range" min="5" max="500" value="100">
+</section>
+<section><div class="title">03 · Texture effects</div>
+<div class="row"><label for="grainEnabled">Grain</label><input id="grainEnabled" type="checkbox" checked></div>
+<label class="rangehead" for="grainStrength"><span>Strength</span><output class="value" id="grainStrengthOut">25%</output></label><input id="grainStrength" type="range" min="0" max="100" value="25">
+<div class="row" style="margin-top:14px"><label for="sharpEnabled">Sharpness</label><input id="sharpEnabled" type="checkbox" checked></div>
+<label class="rangehead" for="sharpStrength"><span>Strength</span><output class="value" id="sharpStrengthOut">100%</output></label><input id="sharpStrength" type="range" min="0" max="200" value="100">
 </section></aside>
 <section class="panel stage"><div class="row"><strong>Live preview</strong><span class="muted" id="dimensions">No image</span></div><div class="canvaswrap"><canvas id="preview" width="512" height="512"></canvas></div><div class="tabs"><button class="active" data-view="combined">Combined</button><button data-view="emissive">Emissive map</button><button data-view="base">Base only</button></div><div class="status" id="status"></div></section>
-<aside class="panel stack"><section><div class="title">03 · Emissive appearance</div>
+<aside class="panel stack"><section><div class="title">04 · Emissive appearance</div>
 <label class="rangehead" for="opacity"><span>Pattern opacity</span><output class="value" id="opacityOut">100%</output></label><input id="opacity" type="range" min="0" max="100" value="100"><label class="rangehead" for="brightness"><span>Brightness</span><output class="value" id="brightnessOut">100%</output></label><input id="brightness" type="range" min="0" max="300" value="100">
 <div class="row" style="margin-top:12px"><label for="tint">Color tint</label><input id="tint" type="color" value="#ffffff"></div><label class="rangehead" for="blend">Blend mode</label><select id="blend" class="full"><option value="screen">Screen</option><option value="lighter">Add</option><option value="source-over">Normal</option><option value="multiply">Multiply</option></select></section>
-<section><div class="title">04 · Export PNG</div><div class="exports"><button class="primary" id="exportCombined">Export combined texture</button><button id="exportEmissive">Export emissive map</button></div></section><button id="reset" class="full">Reset controls</button></aside>
+<section><div class="title">05 · Export PNG</div><div class="exports"><button class="primary" id="exportCombined">Export combined texture</button><button id="exportEmissive">Export emissive map</button></div></section><button id="reset" class="full">Reset controls</button></aside>
 </main>
 <script>
-(()=>{const $=id=>document.getElementById(id),canvas=$('preview'),pctx=canvas.getContext('2d');let base=null,pattern=null,view='combined',drag=null;const s={tileX:'repeat',tileY:'repeat',scale:100,rotation:0,x:0,y:0,opacity:100,brightness:100,tint:'#ffffff',blend:'screen'};const units={scale:'%',rotation:'°',x:'%',y:'%',opacity:'%',brightness:'%'};
+(()=>{const $=id=>document.getElementById(id),canvas=$('preview'),pctx=canvas.getContext('2d');let base=null,pattern=null,view='combined',drag=null;const s={tileX:'repeat',tileY:'repeat',scale:100,rotation:0,x:0,y:0,opacity:100,brightness:100,tint:'#ffffff',blend:'screen',grainEnabled:true,grainStrength:25,sharpEnabled:true,sharpStrength:100};const units={scale:'%',rotation:'°',x:'%',y:'%',opacity:'%',brightness:'%'};
 function status(t){$('status').textContent=t}function load(f){return new Promise((ok,no)=>{if(!f)return no(Error('No file selected'));const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>no(Error('Could not load image'));i.src=u})}
 $('baseFile').onchange=async e=>{try{base=await load(e.target.files[0]);$('baseName').textContent=base.naturalWidth+' × '+base.naturalHeight+' px';render();status('Base loaded')}catch(x){status(x.message)}};
 $('patternFile').onchange=async e=>{try{pattern=await load(e.target.files[0]);$('patternName').textContent=pattern.naturalWidth+' × '+pattern.naturalHeight+' px';render();status('Pattern loaded')}catch(x){status(x.message)}};
 function drawPattern(ctx,w,h){if(!pattern)return;const sc=s.scale/100,pw=pattern.naturalWidth*sc,ph=pattern.naturalHeight*sc;if(!pw||!ph)return;const tint=document.createElement('canvas');tint.width=pattern.naturalWidth;tint.height=pattern.naturalHeight;const tc=tint.getContext('2d');tc.drawImage(pattern,0,0);if(s.tint!=='#ffffff'){tc.globalCompositeOperation='source-in';tc.fillStyle=s.tint;tc.fillRect(0,0,tint.width,tint.height)}ctx.save();ctx.globalAlpha=s.opacity/100;ctx.filter='brightness('+s.brightness+'%)';ctx.translate(w/2+s.x/100*w,h/2+s.y/100*h);ctx.rotate(s.rotation*Math.PI/180);const nx=s.tileX==='none'?0:Math.ceil((Math.hypot(w,h)+pw)/pw),ny=s.tileY==='none'?0:Math.ceil((Math.hypot(w,h)+ph)/ph);for(let ix=-nx;ix<=nx;ix++){for(let iy=-ny;iy<=ny;iy++){ctx.save();ctx.translate(ix*pw,iy*ph);ctx.scale(s.tileX==='mirror'&&Math.abs(ix)%2===1?-1:1,s.tileY==='mirror'&&Math.abs(iy)%2===1?-1:1);ctx.drawImage(tint,-pw/2,-ph/2,pw,ph);ctx.restore()}}ctx.restore()}
 function patternLayer(w,h){const layer=document.createElement('canvas');layer.width=w;layer.height=h;const lctx=layer.getContext('2d');drawPattern(lctx,w,h);if(base){lctx.globalCompositeOperation='destination-in';lctx.drawImage(base,0,0,w,h)}return layer}
-function output(type){const c=document.createElement('canvas');c.width=base.naturalWidth;c.height=base.naturalHeight;const ctx=c.getContext('2d');if(type==='emissive'){ctx.fillStyle='#000';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(patternLayer(c.width,c.height),0,0)}else{ctx.drawImage(base,0,0);if(type==='combined'){ctx.globalCompositeOperation=s.blend;ctx.drawImage(patternLayer(c.width,c.height),0,0)}}return c}
+function applyTextureEffects(c){
+const ctx=c.getContext('2d'),w=c.width,h=c.height;
+if(!s.sharpEnabled&&!s.grainEnabled)return c;
+let image;try{image=ctx.getImageData(0,0,w,h)}catch(e){return c}
+const d=image.data,src=new Uint8ClampedArray(d);
+if(s.sharpEnabled&&s.sharpStrength>0){
+const amount=s.sharpStrength/100;
+for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=(y*w+x)*4;
+for(let ch=0;ch<3;ch++){const avg=(src[i-4+ch]+src[i+4+ch]+src[i-w*4+ch]+src[i+w*4+ch]+src[i-w*4-4+ch]+src[i-w*4+4+ch]+src[i+w*4-4+ch]+src[i+w*4+4+ch])/8;
+d[i+ch]=src[i+ch]+(src[i+ch]-avg)*amount}}
+}
+if(s.grainEnabled&&s.grainStrength>0){
+const amount=s.grainStrength*0.55;
+for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(d[i+3]===0)continue;
+let n=Math.imul(x+1,374761393)^Math.imul(y+1,668265263);n=Math.imul(n^(n>>>13),1274126177);n=(n^(n>>>16))>>>0;const noise=((n/4294967295)*2-1)*amount;
+d[i]=src[i]+noise;d[i+1]=src[i+1]+noise;d[i+2]=src[i+2]+noise}
+}
+ctx.putImageData(image,0,0);return c
+}
+function output(type){const c=document.createElement('canvas');c.width=base.naturalWidth;c.height=base.naturalHeight;const ctx=c.getContext('2d');if(type==='emissive'){ctx.fillStyle='#000';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(patternLayer(c.width,c.height),0,0)}else{ctx.drawImage(base,0,0);if(type==='combined'){ctx.globalCompositeOperation=s.blend;ctx.drawImage(patternLayer(c.width,c.height),0,0)}}return applyTextureEffects(c)}
 function render(){if(!base){pctx.clearRect(0,0,canvas.width,canvas.height);$('dimensions').textContent='No image';return}const w=base.naturalWidth,h=base.naturalHeight,r=Math.min(1,1100/Math.max(w,h));canvas.width=Math.max(1,Math.round(w*r));canvas.height=Math.max(1,Math.round(h*r));pctx.clearRect(0,0,canvas.width,canvas.height);pctx.drawImage(output(view),0,0,canvas.width,canvas.height);$('dimensions').textContent=w+' × '+h+' px';$('viewDesc').textContent={combined:'Emissive pattern clipped to the visible shape of the base texture.',emissive:'Black background with emissive pattern clipped to the base shape.',base:'Original base texture without the pattern.'}[view]}
-function update(){['scale','rotation','x','y','opacity','brightness'].forEach(k=>$(k+'Out').textContent=s[k]+units[k]);render()}
-['tileX','tileY','scale','rotation','x','y','opacity','brightness','tint','blend'].forEach(k=>$(k).addEventListener('input',()=>{s[k]=['tint','blend','tileX','tileY'].includes(k)?$(k).value:Number($(k).value);update()}));
+function update(){['scale','rotation','x','y','opacity','brightness'].forEach(k=>$(k+'Out').textContent=s[k]+units[k]);$('grainStrengthOut').textContent=s.grainStrength+'%';$('sharpStrengthOut').textContent=s.sharpStrength+'%';render()}
+['tileX','tileY','scale','rotation','x','y','opacity','brightness','tint','blend','grainStrength','sharpStrength'].forEach(k=>$(k).addEventListener('input',()=>{s[k]=['tint','blend','tileX','tileY'].includes(k)?$(k).value:Number($(k).value);update()}));['grainEnabled','sharpEnabled'].forEach(k=>$(k).addEventListener('change',()=>{s[k]=$(k).checked;update()}));
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x===b));render()});
 $('center').onclick=()=>{s.x=s.y=0;$('x').value=$('y').value=0;update()};
-$('reset').onclick=()=>{Object.assign(s,{tileX:'repeat',tileY:'repeat',scale:100,rotation:0,x:0,y:0,opacity:100,brightness:100,tint:'#ffffff',blend:'screen'});Object.keys(s).forEach(k=>$(k).value=s[k]);update();status('Reset')};
+$('reset').onclick=()=>{Object.assign(s,{tileX:'repeat',tileY:'repeat',scale:100,rotation:0,x:0,y:0,opacity:100,brightness:100,tint:'#ffffff',blend:'screen',grainEnabled:true,grainStrength:25,sharpEnabled:true,sharpStrength:100});Object.keys(s).forEach(k=>{if($(k).type==='checkbox')$(k).checked=s[k];else $(k).value=s[k]});update();status('Reset')};
 function exportPng(type){if(!base){status('Add a base image');return}output(type).toBlob(blob=>{if(!blob){status('PNG export failed.');return}const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=(type==='combined'?'combined_texture':'emissive_map')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);status('Exported')},'image/png')}
 $('exportCombined').onclick=()=>exportPng('combined');$('exportEmissive').onclick=()=>exportPng('emissive');
 canvas.onpointerdown=e=>{if(!base||!pattern)return;drag={x:e.clientX,y:e.clientY,ox:s.x,oy:s.y};canvas.setPointerCapture(e.pointerId)};
