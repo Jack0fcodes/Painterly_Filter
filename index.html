@@ -75,7 +75,7 @@ if(s.grainEnabled&&s.grainStrength>0){
 const amount=s.grainStrength*0.55;
 for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(d[i+3]===0)continue;
 let n=Math.imul(x+1,374761393)^Math.imul(y+1,668265263);n=Math.imul(n^(n>>>13),1274126177);n=(n^(n>>>16))>>>0;const noise=((n/4294967295)*2-1)*amount;
-d[i]=src[i]+noise;d[i+1]=src[i+1]+noise;d[i+2]=src[i+2]+noise}
+d[i]=d[i]+noise;d[i+1]=d[i+1]+noise;d[i+2]=d[i+2]+noise}
 }
 ctx.putImageData(image,0,0);return c
 }
