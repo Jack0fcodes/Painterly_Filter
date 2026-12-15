@@ -34,7 +34,7 @@ canvas{display:block;max-width:100%;max-height:72vh;object-fit:contain;touch-act
 @media(max-width:950px){header{margin:12px 12px 0}main{margin:0 12px 12px;grid-template-columns:1fr 1fr}.stage{grid-column:1/-1;grid-row:1}}
 @media(max-width:620px){header{padding:16px 18px;border-radius:19px 19px 0 0}main{grid-template-columns:1fr;padding:10px;margin:0 8px 8px;border-radius:0 0 19px 19px}.stage{grid-column:1;grid-row:1}.canvaswrap{min-height:260px}canvas{max-height:55vh}}
 </style></head><body>
-<header><div class="row"><h1>Emissive Pattern Editor</h1><div class="row"><span class="muted" style="padding:5px 9px;border:1px solid var(--line);border-radius:7px">v.16</span><button id="installApp" hidden>Install app</button></div></div></header>
+<header><div class="row"><h1>Emissive Pattern Editor</h1><div class="row"><span class="muted" style="padding:5px 9px;border:1px solid var(--line);border-radius:7px">v.17</span><button id="installApp" hidden>Install app</button></div></div></header>
 <main>
 <aside class="panel stack">
 <section><div class="title">01 · Source images</div><label class="upload" for="baseFile">＋ Choose base texture<input id="baseFile" type="file" accept="image/png,image/jpeg,image/webp"></label><p class="muted" id="baseName"></p><label class="upload" for="patternFile">＋ Choose emissive pattern<input id="patternFile" type="file" accept="image/png,image/jpeg,image/webp"></label><p class="muted" id="patternName"></p></section>
@@ -61,7 +61,21 @@ $('patternFile').onchange=async e=>{try{pattern=await load(e.target.files[0]);ti
 let tintedPattern=null,tintedPatternColor=null;
 function getTintedPattern(){if(!pattern)return null;if(tintedPattern&&tintedPatternColor===s.tint)return tintedPattern;const c=document.createElement('canvas');c.width=pattern.naturalWidth;c.height=pattern.naturalHeight;const cctx=c.getContext('2d');cctx.drawImage(pattern,0,0);if(s.tint!=='#ffffff'){cctx.globalCompositeOperation='source-in';cctx.fillStyle=s.tint;cctx.fillRect(0,0,c.width,c.height)}tintedPattern=c;tintedPatternColor=s.tint;return c}
 function drawPattern(ctx,w,h,ratio=1){if(!pattern)return;const source=getTintedPattern(),sc=s.scale/100,pw=pattern.naturalWidth*sc*ratio,ph=pattern.naturalHeight*sc*ratio;if(!pw||!ph)return;ctx.save();ctx.globalAlpha=s.opacity/100;ctx.filter='brightness('+s.brightness+'%)';ctx.translate(w/2+s.x/100*w,h/2+s.y/100*h);ctx.rotate(s.rotation*Math.PI/180);const nx=s.tileX==='none'?0:Math.ceil((Math.hypot(w,h)+pw)/pw),ny=s.tileY==='none'?0:Math.ceil((Math.hypot(w,h)+ph)/ph);if((2*nx+1)*(2*ny+1)>40000){ctx.restore();status('Pattern too small at this scale');return}for(let ix=-nx;ix<=nx;ix++){for(let iy=-ny;iy<=ny;iy++){ctx.save();ctx.translate(ix*pw,iy*ph);ctx.scale(s.tileX==='mirror'&&Math.abs(ix)%2===1?-1:1,s.tileY==='mirror'&&Math.abs(iy)%2===1?-1:1);ctx.drawImage(source,-pw/2,-ph/2,pw,ph);ctx.restore()}}ctx.restore()}
-function patternLayer(w,h,ratio=1){const layer=document.createElement('canvas');layer.width=w;layer.height=h;const lctx=layer.getContext('2d');drawPattern(lctx,w,h,ratio);if(base){lctx.globalCompositeOperation='destination-in';lctx.drawImage(base,0,0,w,h)}return layer}
+function patternLayer(w,h,ratio=1){
+const layer=document.createElement('canvas');layer.width=w;layer.height=h;
+const lctx=layer.getContext('2d',{alpha:true});
+drawPattern(lctx,w,h,ratio);
+if(base){
+const mask=document.createElement('canvas');mask.width=w;mask.height=h;
+const mctx=mask.getContext('2d',{alpha:true});
+mctx.setTransform(1,0,0,1,0,0);mctx.globalAlpha=1;mctx.globalCompositeOperation='source-over';mctx.filter='none';
+mctx.imageSmoothingEnabled=true;mctx.imageSmoothingQuality='high';
+mctx.drawImage(base,0,0,w,h);
+lctx.save();lctx.setTransform(1,0,0,1,0,0);lctx.globalAlpha=1;lctx.filter='none';lctx.globalCompositeOperation='destination-in';
+lctx.drawImage(mask,0,0,w,h);lctx.restore();
+}
+return layer
+}
 function applyTextureEffects(c){
 const ctx=c.getContext('2d'),w=c.width,h=c.height;
 if(!s.sharpEnabled&&!s.grainEnabled)return c;
