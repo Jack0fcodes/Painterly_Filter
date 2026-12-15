@@ -34,7 +34,7 @@ canvas{display:block;max-width:100%;max-height:72vh;object-fit:contain;touch-act
 @media(max-width:950px){header{margin:12px 12px 0}main{margin:0 12px 12px;grid-template-columns:1fr 1fr}.stage{grid-column:1/-1;grid-row:1}}
 @media(max-width:620px){header{padding:16px 18px;border-radius:19px 19px 0 0}main{grid-template-columns:1fr;padding:10px;margin:0 8px 8px;border-radius:0 0 19px 19px}.stage{grid-column:1;grid-row:1}.canvaswrap{min-height:260px}canvas{max-height:55vh}}
 </style></head><body>
-<header><div class="row"><h1>Emissive Pattern Editor</h1><div class="row"><span class="muted" style="padding:5px 9px;border:1px solid var(--line);border-radius:7px">v.15</span><button id="installApp" hidden>Install app</button></div></div></header>
+<header><div class="row"><h1>Emissive Pattern Editor</h1><div class="row"><span class="muted" style="padding:5px 9px;border:1px solid var(--line);border-radius:7px">v.16</span><button id="installApp" hidden>Install app</button></div></div></header>
 <main>
 <aside class="panel stack">
 <section><div class="title">01 · Source images</div><label class="upload" for="baseFile">＋ Choose base texture<input id="baseFile" type="file" accept="image/png,image/jpeg,image/webp"></label><p class="muted" id="baseName"></p><label class="upload" for="patternFile">＋ Choose emissive pattern<input id="patternFile" type="file" accept="image/png,image/jpeg,image/webp"></label><p class="muted" id="patternName"></p></section>
@@ -64,7 +64,7 @@ function drawPattern(ctx,w,h,ratio=1){if(!pattern)return;const source=getTintedP
 function patternLayer(w,h,ratio=1){const layer=document.createElement('canvas');layer.width=w;layer.height=h;const lctx=layer.getContext('2d');drawPattern(lctx,w,h,ratio);if(base){lctx.globalCompositeOperation='destination-in';lctx.drawImage(base,0,0,w,h)}return layer}
 function applyTextureEffects(c){
 const ctx=c.getContext('2d'),w=c.width,h=c.height;
-if(!options.sharpEnabled&&!options.grainEnabled)return c;
+if(!s.sharpEnabled&&!s.grainEnabled)return c;
 let image;try{image=ctx.getImageData(0,0,w,h)}catch(e){return c}
 const d=image.data,src=new Uint8ClampedArray(d);
 if(s.sharpEnabled&&s.sharpStrength>0){
@@ -83,7 +83,7 @@ ctx.putImageData(image,0,0);return c
 }
 function output(type){const c=document.createElement('canvas');c.width=base.naturalWidth;c.height=base.naturalHeight;const ctx=c.getContext('2d');if(type==='emissive'){ctx.fillStyle='#000';ctx.fillRect(0,0,c.width,c.height);const layer=patternLayer(c.width,c.height);ctx.drawImage(layer,0,0)}else{ctx.drawImage(base,0,0);if(type==='combined'){const layer=patternLayer(c.width,c.height);ctx.globalCompositeOperation=s.blend;ctx.drawImage(layer,0,0)}}return c}
 async function applyTextureEffectsAsync(c,options={...s}){
-if(!s.sharpEnabled&&!s.grainEnabled)return c;
+if(!options.sharpEnabled&&!options.grainEnabled)return c;
 const ctx=c.getContext('2d'),w=c.width,h=c.height,chunkRows=64;
 for(let y0=0;y0<h;y0+=chunkRows){
 const y1=Math.min(h,y0+chunkRows),read0=Math.max(0,y0-1),read1=Math.min(h,y1+1),rows=read1-read0;
